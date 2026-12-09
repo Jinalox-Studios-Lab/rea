@@ -3,6 +3,7 @@ import type { Report, ReportMeta } from "../../shared/types";
 import { api, errorText } from "../api";
 import { compactNumber, shortDate, SOURCE_LABEL } from "../format";
 import { Markdown } from "../Markdown";
+import { SignatureBanner } from "../SignatureBanner";
 
 export function LibraryScreen({
   openId,
@@ -131,6 +132,9 @@ export function LibraryScreen({
               </p>
             )}
             <article className="paper">
+              {report.meta.target.signature && (
+                <SignatureBanner signature={report.meta.target.signature} />
+              )}
               <Markdown source={report.markdown} />
             </article>
           </>

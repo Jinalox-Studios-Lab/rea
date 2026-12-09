@@ -10,7 +10,7 @@ import { marked } from "marked";
 import { z } from "zod";
 import type { TeardownEvent } from "../shared/types.js";
 import { runTeardown } from "./agent.js";
-import { describePath } from "./finder/describe.js";
+import { describePath, withApkSignature } from "./finder/describe.js";
 import { listDevices, listPackages, pullPackage } from "./finder/android.js";
 import { importIpa } from "./finder/ipa.js";
 import { listWindowsApps } from "./finder/windows.js";
@@ -175,7 +175,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
       ],
     });
     if (r.canceled || !r.filePaths[0]) return null;
-    return describePath(r.filePaths[0]);
+    return withApkSignature(
+      await describePath(r.filePaths[0]),
+      engines(await getSettings()),
+    );
   });
 
   // Teardown

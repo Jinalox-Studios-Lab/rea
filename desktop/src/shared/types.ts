@@ -4,12 +4,23 @@
 export type TargetSource = "windows" | "android" | "ios" | "file";
 
 /** Something the user picked to tear down. `path` is always a local absolute path. */
+export interface SignatureVerdict {
+  /** "signed" = validly signed; "unsigned" = no signature; "invalid" = signed but broken; "unknown" = couldn't tell. */
+  state: "signed" | "unsigned" | "invalid" | "unknown";
+  schemes: string[];
+  /** Signer certificate SHA-256 fingerprints, lowercase hex. Compare against the developer's known cert. */
+  fingerprints: string[];
+  detail: string;
+}
+
 export interface Target {
   label: string;
   path: string;
   source: TargetSource;
   /** Facts the app learned while locating the target, passed to the agent as context. */
   notes: string[];
+  /** For APK targets: who the package is signed by. The app never claims a signer is genuine. */
+  signature?: SignatureVerdict;
 }
 
 export interface InstalledApp {

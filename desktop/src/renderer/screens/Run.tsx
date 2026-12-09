@@ -3,6 +3,7 @@ import type { RunState } from "../App";
 import { api } from "../api";
 import { compactNumber, humanizeTool, SOURCE_LABEL } from "../format";
 import { Markdown } from "../Markdown";
+import { SignatureBanner } from "../SignatureBanner";
 
 const STATE_LABEL = {
   running: "working",
@@ -95,6 +96,10 @@ export function RunScreen({
           </button>
         )}
       </header>
+
+      {run.target.signature && (
+        <SignatureBanner signature={run.target.signature} />
+      )}
 
       <div className="bench">
         <ol className="tray" aria-label="Parts removed">

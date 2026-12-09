@@ -7,6 +7,7 @@ import type {
   Target,
 } from "../../shared/types";
 import { api, errorText } from "../api";
+import { SignatureBanner } from "../SignatureBanner";
 
 type Source = "pc" | "android" | "iphone" | "file";
 

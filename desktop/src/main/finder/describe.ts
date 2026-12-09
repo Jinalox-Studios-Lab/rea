@@ -1,9 +1,41 @@
 // Turn any user-picked path into a Target with a few helpful notes.
 
-import { stat } from "node:fs/promises";
-import { basename, extname, isAbsolute } from "node:path";
+import { readdir, stat } from "node:fs/promises";
+import { basename, extname, isAbsolute, join } from "node:path";
 import type { Target } from "../../shared/types.js";
+import type { ReaEngines } from "../reaSession.js";
+import { inspectApkSignature, signatureNote } from "../signature.js";
 import { importIpa } from "./ipa.js";
+
+const APK_FAMILY = new Set([".apk", ".apks", ".xapk", ".apkm"]);
+
+/** For an APK target, attach the signing verdict and a note for the agent. */
+export async function withApkSignature(
+  target: Target,
+  engines: ReaEngines,
+): Promise<Target> {
+  const apk = await apkToCheck(target.path);
+  if (!apk) return target;
+  const signature = await inspectApkSignature(apk, engines);
+  return {
+    ...target,
+    signature,
+    notes: [...target.notes, signatureNote(signature)],
+  };
+}
+
+/** The APK file to check: the file itself, or the base split inside a pulled folder. */
+async function apkToCheck(path: string): Promise<string | null> {
+  if (APK_FAMILY.has(extname(path).toLowerCase())) return path;
+  const info = await stat(path).catch(() => null);
+  if (!info?.isDirectory()) return null;
+  const names = (await readdir(path).catch(() => [])).filter((n) =>
+    n.toLowerCase().endsWith(".apk"),
+  );
+  if (names.length === 0) return null;
+  const base = names.find((n) => /base/i.test(n)) ?? names.sort()[0];
+  return join(path, base);
+}
 
 const KIND_NOTES: Record<string, string> = {
   ".exe": "Windows executable (PE).",
