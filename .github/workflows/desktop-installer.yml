@@ -4,6 +4,11 @@ name: Desktop installer
 
 on:
   workflow_dispatch:
+    inputs:
+      remote_cache_write:
+        description: Trusted runs may publish to the Turbo remote cache.
+        type: boolean
+        default: false
   push:
     branches: [windows-teardown-app]
     paths:
