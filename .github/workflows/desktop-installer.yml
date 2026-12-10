@@ -1,0 +1,93 @@
+# Builds the JINALOX Teardown Windows installer (Setup.exe) on a Windows runner.
+# Scoped to the desktop app only — it does not run REA's own CI.
+name: Desktop installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      remote_cache_write:
+        description: Trusted runs may publish to the Turbo remote cache.
+        type: boolean
+        default: false
+  push:
+    branches: [windows-teardown-app]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-installer.yml"
+
+permissions:
+  contents: read
+
+# Turbo remote-cache credentials, per REA's workflow policy (see ci.yml). On this
+# branch they resolve to local-only cache; the secret is used only on default-branch.
+env:
+  TURBO_TOKEN: "${{ (inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) && secrets.TURBO_TOKEN || '' }}"
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  TURBO_CACHE: "${{ (inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) && 'local:rw,remote:rw' || 'local:rw' }}"
+
+concurrency:
+  group: desktop-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Build the REA engine (the installer bundles it).
+      - name: Install REA
+        run: npm ci
+
+      # REA's Windows native control ships in the published npm tarball, not in
+      # source. Restore it so REA's build succeeds on Windows (it drives the
+      # approval-gated live UI tools; static teardown doesn't need it, but the
+      # build step requires the file to be present).
+      - name: Restore REA Windows native control
+        shell: pwsh
+        run: |
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          npm pack "rea-agents@$ver" --pack-destination $env:RUNNER_TEMP
+          $tgz = Get-ChildItem $env:RUNNER_TEMP -Filter "rea-agents-*.tgz" | Select-Object -First 1
+          tar -xzf $tgz.FullName -C $env:RUNNER_TEMP
+          New-Item -ItemType Directory -Force -Path native/windows/build | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/package/native/windows/build/manifest.json" native/windows/build/ -Force
+          Copy-Item "$env:RUNNER_TEMP/package/native/windows/build/rea-windows-x64.node" native/windows/build/ -Force
+          Write-Host "Restored native control for rea-agents@$ver"
+
+      - name: Build REA
+        run: npm run build
+
+      # Build the app and stamp the NSIS installer.
+      - name: Install desktop deps
+        working-directory: desktop
+        run: npm ci
+      - name: Build installer
+        working-directory: desktop
+        run: |
+          npm run build
+          node scripts/stage-rea.mjs
+          npx electron-builder --win --publish never
+
+      - name: Collect installer
+        id: out
+        shell: pwsh
+        working-directory: desktop/release
+        run: |
+          $exe = Get-ChildItem -Filter *Setup.exe | Select-Object -First 1
+          if (-not $exe) { throw "No Setup.exe was produced." }
+          "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
+          Write-Host "Built $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: JINALOX-Teardown-Windows-Installer
+          path: desktop/release/*Setup.exe
+          retention-days: 30
+          if-no-files-found: error

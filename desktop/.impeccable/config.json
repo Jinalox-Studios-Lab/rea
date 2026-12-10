@@ -1,0 +1,15 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": ["src/renderer/styles.css"],
+        "createdAt": "2026-12-09T18:23:19.728Z",
+        "reason": "Claude decided: functional selection marker on list rows/nav, paired with a background tint and now a bold label so selection does not rely on the stripe alone; distinguishes selected from same-color hover; consistent system-wide in this drafting/engineering-callout design"
+      }
+    ]
+  }
+}

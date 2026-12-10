@@ -1,0 +1,45 @@
+{
+  "name": "jinalox-teardown",
+  "productName": "JINALOX Teardown",
+  "version": "0.1.0",
+  "description": "Find any app and take it apart \u2014 a JINALOX Studios desktop app built on REA.",
+  "author": "JINALOX Studios",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "dist/main/main.cjs",
+  "scripts": {
+    "build:main": "node scripts/build-main.mjs",
+    "build:renderer": "vite build",
+    "build": "npm run typecheck && npm run build:main && npm run build:renderer",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "start": "npm run build && electron .",
+    "stage:rea": "node scripts/stage-rea.mjs",
+    "dist:win": "npm run build && node scripts/stage-rea.mjs && electron-builder --win"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
+    "@fontsource/barlow": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@modelcontextprotocol/client": "2.3.1",
+    "dompurify": "3.5.1",
+    "marked": "18.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/yauzl": "3.4.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

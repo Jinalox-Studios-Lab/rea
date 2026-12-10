@@ -1,0 +1,30 @@
+appId: studio.jinalox.teardown
+productName: JINALOX Teardown
+copyright: © 2026 JINALOX Studios. Built on REA (MIT).
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - "!**/*.map"
+extraResources:
+  - from: vendor
+    to: rea
+asar: true
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: JINALOX-Teardown-${version}-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: JINALOX Teardown
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
