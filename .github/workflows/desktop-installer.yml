@@ -58,7 +58,10 @@ jobs:
         run: npm ci
       - name: Build installer
         working-directory: desktop
-        run: npm run dist:win
+        run: |
+          npm run build
+          node scripts/stage-rea.mjs
+          npx electron-builder --win --publish never
 
       - name: Collect installer
         id: out
