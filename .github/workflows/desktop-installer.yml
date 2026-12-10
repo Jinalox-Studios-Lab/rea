@@ -32,6 +32,23 @@ jobs:
       # Build the REA engine (the installer bundles it).
       - name: Install REA
         run: npm ci
+
+      # REA's Windows native control ships in the published npm tarball, not in
+      # source. Restore it so REA's build succeeds on Windows (it drives the
+      # approval-gated live UI tools; static teardown doesn't need it, but the
+      # build step requires the file to be present).
+      - name: Restore REA Windows native control
+        shell: pwsh
+        run: |
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          npm pack "rea-agents@$ver" --pack-destination $env:RUNNER_TEMP
+          $tgz = Get-ChildItem $env:RUNNER_TEMP -Filter "rea-agents-*.tgz" | Select-Object -First 1
+          tar -xzf $tgz.FullName -C $env:RUNNER_TEMP
+          New-Item -ItemType Directory -Force -Path native/windows/build | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/package/native/windows/build/manifest.json" native/windows/build/ -Force
+          Copy-Item "$env:RUNNER_TEMP/package/native/windows/build/rea-windows-x64.node" native/windows/build/ -Force
+          Write-Host "Restored native control for rea-agents@$ver"
+
       - name: Build REA
         run: npm run build
 
