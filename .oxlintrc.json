@@ -279,7 +279,8 @@
     ".codex",
     ".devin",
     ".factory",
-    "third_party"
+    "third_party",
+    "desktop"
   ],
   "options": {
     "reportUnusedDisableDirectives": "error"
