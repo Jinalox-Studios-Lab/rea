@@ -43,11 +43,14 @@ cpSync(join(reaRoot, "package-lock.json"), join(pkgRoot, "package-lock.json"));
 // Production dependencies only, installed fresh so no dev tooling rides along.
 console.log("Installing REA production dependencies…");
 execFileSync(
-  process.platform === "win32" ? "npm.cmd" : "npm",
+  "npm",
   ["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"],
   {
     cwd: pkgRoot,
     stdio: "inherit",
+    // shell:true so Windows resolves npm.cmd (Node 24 won't spawn a .cmd directly)
+    // and POSIX resolves npm on PATH. Args here are fixed literals, no user input.
+    shell: true,
   },
 );
 
