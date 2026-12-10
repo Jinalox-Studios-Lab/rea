@@ -1,0 +1,62 @@
+# Builds the JINALOX Teardown Windows installer (Setup.exe) on a Windows runner.
+# Scoped to the desktop app only — it does not run REA's own CI.
+name: Desktop installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-teardown-app]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-installer.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Build the REA engine (the installer bundles it).
+      - name: Install REA
+        run: npm ci
+      - name: Build REA
+        run: npm run build
+
+      # Build the app and stamp the NSIS installer.
+      - name: Install desktop deps
+        working-directory: desktop
+        run: npm ci
+      - name: Build installer
+        working-directory: desktop
+        run: npm run dist:win
+
+      - name: Collect installer
+        id: out
+        shell: pwsh
+        working-directory: desktop/release
+        run: |
+          $exe = Get-ChildItem -Filter *Setup.exe | Select-Object -First 1
+          if (-not $exe) { throw "No Setup.exe was produced." }
+          "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
+          Write-Host "Built $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: JINALOX-Teardown-Windows-Installer
+          path: desktop/release/*Setup.exe
+          retention-days: 30
+          if-no-files-found: error
