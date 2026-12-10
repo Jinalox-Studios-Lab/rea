@@ -43,7 +43,7 @@ cpSync(join(reaRoot, "package-lock.json"), join(pkgRoot, "package-lock.json"));
 // Production dependencies only, installed fresh so no dev tooling rides along.
 console.log("Installing REA production dependencies…");
 execFileSync(
-  "npm",
+  process.platform === "win32" ? "npm.cmd" : "npm",
   ["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"],
   {
     cwd: pkgRoot,
